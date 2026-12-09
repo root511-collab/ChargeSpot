@@ -1,0 +1,39 @@
+name: Build ChargeSpot.exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install requirements
+        run: |
+          pip install -r requirements.txt pyinstaller
+      - name: Run the tests
+        run: python -m pytest -q
+      - name: Build the exe
+        run: >
+          pyinstaller --onefile --name ChargeSpot
+          --add-data "chargespot/templates;chargespot/templates"
+          --add-data "chargespot/static;chargespot/static"
+          --add-data "chargespot/schema.sql;chargespot"
+          launcher.py
+      - name: Smoke test the exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\ChargeSpot.exe -PassThru
+          Start-Sleep -Seconds 15
+          $r = Invoke-WebRequest -Uri http://127.0.0.1:5000/login -UseBasicParsing
+          if ($r.StatusCode -ne 200) { exit 1 }
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChargeSpot-exe
+          path: dist/ChargeSpot.exe
