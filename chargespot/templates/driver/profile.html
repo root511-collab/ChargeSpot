@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Profile · ChargeSpot{% endblock %}{% block content %}
-<h1>My profile</h1><div class="grid g2">
+<h1>My profile</h1><p class="sub">Your vehicle and saved payment method.</p><div class="grid g2">
 <form class="card" method="post"><input type="hidden" name="form" value="vehicle"><h2 style="margin-top:0">Vehicle</h2>
 <label>Plate number</label><input name="plate" value="{{ vehicle.plate if vehicle }}" placeholder="ABC 1234">
 <label>Connector type</label><select name="connector_type">{% for c in connectors %}<option {{ 'selected' if vehicle and vehicle.connector_type==c }}>{{ c }}</option>{% endfor %}</select>

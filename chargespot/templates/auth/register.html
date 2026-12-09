@@ -1,7 +1,12 @@
-{% extends 'base.html' %}{% block title %}Register · ChargeSpot{% endblock %}{% block content %}
-<div class="auth card"><h1>Create a driver account</h1><form method="post">
-<label>Full name</label><input name="name" required>
-<label>Email</label><input name="email" type="email" required>
-<label>Password (8+ characters, letters and numbers)</label><input name="password" type="password" required>
-<p><button style="width:100%">Register</button></p></form>
-<p class="muted" style="text-align:center">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p></div>{% endblock %}
+{% extends 'auth/_layout.html' %}{% block title %}Create account · ChargeSpot{% endblock %}
+{% block authcard %}
+<h2>Create your account</h2><p class="xa-sub">Join as a driver and reserve your first charger in under a minute.</p>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="xa-flash {{ cat }}">{{ msg }}</div>{% endfor %}
+<form method="post">
+ <label class="xa-field"><span>Full name</span><div class="xa-in"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><input name="name" required placeholder="Your name"></div></label>
+ <label class="xa-field"><span>Email address</span><div class="xa-in"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg><input name="email" type="email" required placeholder="you@example.com"></div></label>
+ <label class="xa-field"><span>Password</span><div class="xa-in"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3"/></svg><input name="password" type="password" required placeholder="8+ characters, letters and numbers"><button type="button" class="xa-eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div></label>
+ <button class="xa-btn">Create account <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<p class="xa-alt">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

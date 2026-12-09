@@ -168,7 +168,7 @@ def search_stations(lat, lon, connector=None, max_price=None, max_km=None, only_
     results = []
     for s in stations:
         chargers = db.execute(
-            "SELECT * FROM charger WHERE station_id = ? AND is_active = 1 ORDER BY label", (s["id"],)
+            "SELECT * FROM charger WHERE station_id = ? AND is_active = 1 ORDER BY id", (s["id"],)
         ).fetchall()
         if connector:
             chargers = [c for c in chargers if c["connector_type"] == connector]
@@ -422,7 +422,41 @@ def trends(days=14):
         d = fmt(t - timedelta(days=i))[:10]
         made = db.execute("SELECT COUNT(*) FROM reservation WHERE substr(created_at,1,10) = ?", (d,)).fetchone()[0]
         canc = db.execute("SELECT COUNT(*) FROM reservation WHERE substr(cancelled_at,1,10) = ?", (d,)).fetchone()[0]
-        out.append({"day": d, "reservations": made, "cancellations": canc})
+        rev = db.execute("SELECT COALESCE(SUM(amount),0) FROM payment WHERE status='Paid' AND substr(paid_at,1,10) = ?", (d,)).fetchone()[0]
+        kwh = db.execute("SELECT COALESCE(SUM(energy_kwh),0) FROM charging_session WHERE substr(started_at,1,10) = ?", (d,)).fetchone()[0]
+        out.append({"day": d, "reservations": made, "cancellations": canc, "revenue": round(rev, 2), "energy": round(kwh, 1)})
+    return out
+
+
+def network_map():
+    """Stations with live bay counts, projected onto a 600x380 box for the dashboard map."""
+    db = get_db()
+    rows = db.execute(
+        "SELECT s.id, s.name, s.latitude, s.longitude, "
+        "SUM(c.status='Available') AS free, SUM(c.status IN ('Occupied','Reserved')) AS busy, COUNT(c.id) AS bays "
+        "FROM station s JOIN charger c ON c.station_id = s.id AND c.is_active = 1 "
+        "WHERE s.is_active = 1 GROUP BY s.id").fetchall()
+    if not rows:
+        return []
+    la = [r["latitude"] for r in rows]; lo = [r["longitude"] for r in rows]
+    dla = (max(la) - min(la)) or 0.01; dlo = (max(lo) - min(lo)) or 0.01
+    out = []
+    for r in rows:
+        x = 60 + (r["longitude"] - min(lo)) / dlo * 480
+        y = 330 - (r["latitude"] - min(la)) / dla * 280
+        out.append(dict(r, x=round(x), y=round(y), load=round(100 * (r["busy"] or 0) / r["bays"])))
+    # simple label placement: try above/below/right/left, skip spots that collide
+    placed = [(n["x"] - 12, n["y"] - 12, n["x"] + 12, n["y"] + 12) for n in out]
+    for n in sorted(out, key=lambda n: n["x"]):
+        w = 7.2 * max(len(n["name"].replace("ChargeSpot ", "")), 9)
+        for dx, dy, anchor in ((0, -40, "middle"), (0, 22, "middle"), (16, -9, "start"), (-16, -9, "end"),
+                               (-16, -40, "end"), (16, -40, "start"), (-16, 22, "end"), (16, 22, "start"), (0, -62, "middle")):
+            x0 = n["x"] + dx - (w / 2 if anchor == "middle" else (0 if anchor == "start" else w))
+            box = (x0, n["y"] + dy, x0 + w, n["y"] + dy + 30)
+            if all(box[2] < b[0] or box[0] > b[2] or box[3] < b[1] or box[1] > b[3] for b in placed) and 0 < box[0] and box[2] < 600:
+                break
+        placed.append(box)
+        n.update(lx=n["x"] + dx, ly=n["y"] + dy + 12, anchor=anchor)
     return out
 
 

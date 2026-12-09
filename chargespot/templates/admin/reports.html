@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Reports · ChargeSpot{% endblock %}{% block content %}
-<h1>Usage and revenue report</h1>
+<h1>Usage and revenue report</h1><p class="sub">Usage and revenue per charger.</p>
 <p>{% for p in ['daily','weekly','monthly'] %}<a class="btn {{ '' if rep.period==p else 'sec' }}" href="{{ url_for('admin.reports', period=p) }}">{{ p|capitalize }}</a> {% endfor %}
 <a class="btn sec" href="{{ url_for('admin.reports', period=rep.period, format='csv') }}">Download CSV</a></p>
 <p class="muted">Period: {{ rep.start }} to {{ rep.end }}</p>

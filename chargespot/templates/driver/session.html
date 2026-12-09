@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Charging session · ChargeSpot{% endblock %}{% block content %}
-<h1>Charging session</h1>
+<h1>Charging session</h1><p class="sub">Live readings from the charger sensor.</p>
 <div class="grid g4"><div class="stat"><b>{{ '%.1f'|format(s.energy_kwh) }} kWh</b><span>Energy delivered</span></div>
 {% set gross = s.energy_kwh * s.price_per_kwh %}{% set disc = (gross * s.promo_percent / 100) if s.promo_percent else 0 %}
 <div class="stat"><b>{{ (gross - disc)|money }}</b><span>Cost so far{% if s.promo_code %} · {{ s.promo_code }} −{{ s.promo_percent }}%{% endif %}</span></div>

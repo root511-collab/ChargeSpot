@@ -1,17 +1,49 @@
-{% extends 'base.html' %}{% block title %}Dashboard · ChargeSpot{% endblock %}{% block content %}
-<div class="station"><h1>Platform dashboard</h1><form method="post" action="{{ url_for('admin.backup') }}"><button class="sec">Create backup now</button></form></div>
-<div class="grid g4"><div class="stat"><b>{{ stats.active_stations }}</b><span>Active stations</span></div>
-<div class="stat"><b>{{ stats.sessions_today }}</b><span>Sessions today</span></div>
-<div class="stat"><b>{{ stats.revenue_today|money }}</b><span>Revenue today</span></div>
-<div class="stat"><b>{{ stats.occupancy }}%</b><span>Current occupancy ({{ stats.chargers }} chargers)</span></div></div>
+{% extends 'base.html' %}{% from '_icons.html' import icon %}{% block title %}Dashboard · ChargeSpot{% endblock %}{% block content %}
+<div class="station"><div><h1>Dashboard</h1><p class="sub" style="margin:0">Overview of all ChargeSpot stations and chargers.</p></div><form method="post" action="{{ url_for('admin.backup') }}"><button class="sec">Create backup now</button></form></div>
+<div class="grid g4"><div class="stat"><div class="ic">{{ icon('station') }}</div><div><b>{{ stats.active_stations }}</b><span>Active stations</span></div></div>
+<div class="stat"><div class="ic">{{ icon('plug') }}</div><div><b>{{ stats.sessions_today }}</b><span>Sessions today</span></div></div>
+<div class="stat"><div class="ic">{{ icon('money') }}</div><div><b>{{ stats.revenue_today|money }}</b><span>Revenue today</span></div></div>
+<div class="stat"><div class="ic">{{ icon('gauge') }}</div><div><b>{{ stats.occupancy }}%</b><span>Current occupancy ({{ stats.chargers }} chargers)</span></div></div></div>
+<div class="grid g2 viz">
+<div class="card dark"><div class="viz-h"><div><h3>Station map</h3><span class="muted">Free bays per station right now</span></div><span class="live"><i></i>Live</span></div>
+<svg viewBox="0 0 600 380" class="netmap">
+ <defs><radialGradient id="glow"><stop offset="0" stop-color="#2EC48B" stop-opacity=".25"/><stop offset="1" stop-color="#2EC48B" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#1E2826" stroke-width=".6"/></pattern></defs>
+ <rect width="600" height="380" fill="url(#grid)"/>
+ <path d="M20 300 C160 250 260 230 330 160 S480 60 590 40" stroke="#26322F" stroke-width="10" fill="none" opacity=".45"/>
+ <path d="M80 20 C130 120 210 220 260 370" stroke="#26322F" stroke-width="7" fill="none" opacity=".35"/>
+ <path d="M0 200 H600" stroke="#26322F" stroke-width="5" opacity=".3"/>
+ {% for n in net %}<g class="pin" transform="translate({{ n.x }},{{ n.y }})">
+  <circle r="20" fill="url(#glow)" class="pulse" style="animation-delay:{{ loop.index0 * 0.27 }}s"/>
+  <circle r="{{ 7 + n.bays // 3 }}" fill="{{ '#E5594F' if n.load >= 50 else ('#E0A84A' if n.load >= 25 else '#2EC48B') }}" stroke="#141C1B" stroke-width="3"/>
+</g>
+  <text x="{{ n.lx }}" y="{{ n.ly }}" text-anchor="{{ n.anchor }}" class="pl">{{ n.name.replace('ChargeSpot ','') }}</text>
+  <text x="{{ n.lx }}" y="{{ n.ly + 15 }}" text-anchor="{{ n.anchor }}" class="ps">{{ n.free }}/{{ n.bays }} free</text>{% endfor %}
+</svg>
+<div class="maplegend"><span><i style="background:#3BE3A6"></i>Low load</span><span><i style="background:#F3B341"></i>Busy</span><span><i style="background:#FF5A4E"></i>Near full</span></div></div>
+{% set rmax = (trends|map(attribute='revenue')|max) or 1 %}{% set rsum = trends|sum(attribute='revenue') %}{% set esum = trends|sum(attribute='energy') %}
+<div class="card"><div class="viz-h col"><div><h3>Revenue &amp; energy</h3><span class="muted">Last 14 days</span></div>
+ <div class="kpis"><div><b>{{ rsum|money }}</b><span>revenue</span></div><div><b>{{ '%.0f'|format(esum) }} kWh</b><span>delivered</span></div><div><b>{{ '%.1f'|format(esum*0.42/1000) }} t</b><span>CO₂ avoided</span></div></div></div>
+ {% set pts = [] %}{% for t in trends %}{% set _ = pts.append(((20 + loop.index0 * 560 / (trends|length - 1))|round(1), (250 - 210 * t.revenue / rmax)|round(1))) %}{% endfor %}
+ <svg viewBox="0 0 600 290" class="chart">
+  <defs><filter id="gl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2EC48B" stop-opacity=".18"/><stop offset="1" stop-color="#2EC48B" stop-opacity="0"/></linearGradient></defs>
+  {% for g in range(5) %}<line x1="20" x2="580" y1="{{ 40 + g * 52.5 }}" y2="{{ 40 + g * 52.5 }}" stroke="rgba(124,240,196,.1)"/>{% endfor %}
+  {% for t in trends %}{% set bx = 20 + loop.index0 * 560 / (trends|length - 1) %}<rect x="{{ bx - 9 }}" y="{{ 250 - 120 * t.reservations / ((trends|map(attribute='reservations')|max) or 1) }}" width="18" height="{{ 120 * t.reservations / ((trends|map(attribute='reservations')|max) or 1) }}" rx="4" fill="#5F6F6B" opacity=".35"/>{% endfor %}
+  <path d="M{{ pts[0][0] }} 250 {% for x, y in pts %}L{{ x }} {{ y }} {% endfor %}L{{ pts[-1][0] }} 250Z" fill="url(#area)"/>
+  <path class="draw" d="M{% for x, y in pts %}{{ x }} {{ y }} {% if not loop.last %}L{% endif %}{% endfor %}" fill="none" stroke="#2EC48B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  {% for x, y in pts %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 6 if loop.last else 3.5 }}" fill="{{ '#2EC48B' if loop.last else '#141C1B' }}" stroke="#2EC48B" stroke-width="2.5"><title>{{ trends[loop.index0].day }} · {{ trends[loop.index0].revenue|money }}</title></circle>{% endfor %}
+  {% for t in trends %}{% if loop.index0 % 2 == 0 or loop.last %}<text x="{{ 20 + loop.index0 * 560 / (trends|length - 1) }}" y="275" text-anchor="middle" font-size="12" fill="#8FB3A6">{{ t.day[8:] }}/{{ t.day[5:7] }}</text>{% endif %}{% endfor %}
+ </svg>
+ <div class="maplegend dark"><span><i style="background:#2EC48B"></i>Revenue (SAR)</span><span><i style="background:#5F6F6B"></i>Reservations</span></div></div>
+</div>
 <div class="grid g2"><div><h2>Charger status now</h2><div class="card">{% for k, v in stats.by_status.items() %}
 <div class="station" style="margin:6px 0"><span class="badge {{ k }}">{{ k }}</span><b>{{ v }}</b></div>{% endfor %}</div>
 <h2>Flagged / out-of-service chargers</h2><div class="tbl"><table><tr><th>Station</th><th>Charger</th><th>Status</th><th>Reason</th></tr>
 {% for c in flagged %}<tr><td>{{ c.station }}</td><td><a href="{{ url_for('admin.station', sid=c.station_id) }}">{{ c.label }}</a></td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td><td>{{ c.flag_reason or '–' }}</td></tr>
 {% else %}<tr><td colspan="4">No flagged chargers.</td></tr>{% endfor %}</table></div></div>
 <div><h2>Reservations vs cancellations (14 days)</h2><div class="tbl"><table><tr><th>Day</th><th>Reservations</th><th>Cancellations</th><th></th></tr>
-{% for t in trends %}<tr><td>{{ t.day[5:] }}</td><td>{{ t.reservations }}</td><td>{{ t.cancellations }}</td>
-<td style="width:40%"><div class="bar"><i style="width:{{ [t.reservations*12,100]|min }}%"></i></div></td></tr>{% endfor %}</table></div></div></div>
+{% set tmax = (trends|map(attribute='reservations')|max) or 1 %}{% for t in trends %}<tr><td>{{ t.day[5:] }}</td><td>{{ t.reservations }}</td><td>{{ t.cancellations }}</td>
+<td style="width:40%"><div class="bar"><i style="width:{{ (100 * t.reservations / tmax)|round }}%"></i></div></td></tr>{% endfor %}</table></div></div></div>
 <h2>Charger utilization (last 7 days)</h2><div class="tbl"><table><tr><th>Station</th><th>Charger</th><th>Sessions</th><th>Energy</th><th>Revenue</th><th>Utilization</th></tr>
 {% for u in util %}<tr><td>{{ u.station }}</td><td>{{ u.charger }}</td><td>{{ u.sessions }}</td><td>{{ u.energy }} kWh</td><td>{{ u.revenue|money }}</td>
 <td><div class="bar"><i style="width:{{ [u.utilization*3,100]|min }}%"></i></div><span class="muted">{{ u.utilization }}%</span></td></tr>{% endfor %}</table></div>

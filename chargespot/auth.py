@@ -30,6 +30,19 @@ def index():
     return redirect(url_for("admin.dashboard" if g.user["role"] == "admin" else "driver.search"))
 
 
+def _landing():
+    """Live network figures shown on the sign-in pages."""
+    net = sv.network_map()
+    stats = sv.dashboard_stats()
+    return {
+        "stations": [{"name": n["name"].replace("ChargeSpot ", ""), "lat": n["latitude"], "lon": n["longitude"],
+                      "free": n["free"] or 0, "bays": n["bays"], "load": n["load"]} for n in net],
+        "free": sum((n["free"] or 0) for n in net),
+        "bays": sum(n["bays"] for n in net),
+        "sessions": stats["sessions_today"],
+    }
+
+
 @bp.route("/register", methods=("GET", "POST"))
 def register():
     if request.method == "POST":
@@ -52,7 +65,7 @@ def register():
             return redirect(url_for("auth.login"))
         except sv.RuleError as e:
             flash(str(e), "error")
-    return render_template("auth/register.html")
+    return render_template("auth/register.html", land=_landing())
 
 
 @bp.route("/login", methods=("GET", "POST"))
@@ -69,7 +82,7 @@ def login():
             session.clear()
             session["user_id"] = user["id"]
             return redirect(url_for("auth.index"))
-    return render_template("auth/login.html")
+    return render_template("auth/login.html", land=_landing())
 
 
 @bp.route("/logout")

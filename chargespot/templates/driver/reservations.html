@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}My reservations · ChargeSpot{% endblock %}{% block content %}
-<h1>My reservations</h1>
+<h1>My reservations</h1><p class="sub">Your upcoming bookings and active charging sessions.</p>
 {% for r in active %}<div class="card"><div class="station"><div>
 <h2 style="margin:0">{{ r.station }} · Charger {{ r.label }}</h2>
 <div class="muted">{{ r.start_time }} → {{ r.end_time[11:] }} · {{ r.connector_type }} · {{ '%.2f'|format(r.price_per_kwh) }} SAR/kWh</div>

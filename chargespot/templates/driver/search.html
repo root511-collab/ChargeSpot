@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Find a charger · ChargeSpot{% endblock %}{% block content %}
-<h1>Find a charging station</h1>
+{% from "_icons.html" import icon %}<span class="kicker">Riyadh EV charging network</span><h1>Find a charging station</h1><p class="sub">Nearest stations first, with the live status of every bay.</p>
 <form class="card" method="get"><div class="row">
 <div><label>Your latitude</label><input name="lat" value="{{ f.lat }}"></div>
 <div><label>Your longitude</label><input name="lon" value="{{ f.lon }}"></div>
@@ -9,9 +9,11 @@
 <div style="min-width:150px"><label><input type="checkbox" name="available" value="1" style="width:auto" {{ 'checked' if f.available }}> Available now</label></div>
 <div style="flex:0"><button>Search</button></div></div></form>
 <p class="muted">{{ results|length }} station(s) found, nearest first. Charger status is updated from the station sensors.</p>
-{% for r in results %}<div class="card"><div class="station"><div>
+{% for r in results %}<div class="card lift"><div class="station"><div>
 <h2 style="margin:0">{{ r.station.name }}</h2><div class="muted">{{ r.station.address }} · {{ r.distance }} km away · from {{ '%.2f'|format(r.min_price) }} SAR/kWh</div>
-<div class="chips">{% for c in r.chargers %}<span class="badge {{ c.status }}">{{ c.label }} · {{ c.connector_type }} {{ c.current_type }} · {{ c.status }}</span>{% endfor %}</div></div>
-<div style="text-align:right"><div class="big">{{ r.available }}</div><div class="muted">available</div><p><a class="btn" href="{{ url_for('driver.station', sid=r.station.id) }}">View &amp; reserve</a></p></div></div></div>
+<div class="chips">{% for c in r.chargers %}<span class="badge {{ c.status.split()[0] }}" title="{{ c.connector_type }} {{ c.current_type }} · {{ c.status }}">{{ c.label }} · {{ c.connector_type }}</span>{% endfor %}</div></div>
+<div style="text-align:right;flex:0 0 170px"><div class="big">{{ r.available }}<span class="muted" style="font-size:16px;font-weight:600"> / {{ r.chargers|length }}</span></div><div class="muted">bays available</div>
+<div class="bar" style="margin:8px 0 12px"><i style="width:{{ (100 * r.available / (r.chargers|length))|round }}%"></i></div>
+<a class="btn" href="{{ url_for('driver.station', sid=r.station.id) }}">Choose a bay →</a></div></div></div>
 {% else %}<div class="card">No station matches these filters. Try a larger distance or another connector.</div>{% endfor %}
 {% endblock %}

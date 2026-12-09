@@ -27,7 +27,7 @@ def dashboard():
     flagged = get_db().execute(
         "SELECT c.*, s.name AS station FROM charger c JOIN station s ON s.id = c.station_id "
         "WHERE c.is_active = 1 AND (c.is_flagged = 1 OR c.status = 'Out of Service')").fetchall()
-    return render_template("admin/dashboard.html", stats=stats, trends=sv.trends(), util=util, flagged=flagged)
+    return render_template("admin/dashboard.html", stats=stats, trends=sv.trends(), util=util, flagged=flagged, net=sv.network_map())
 
 
 # ------------------------------------------------------------------ stations

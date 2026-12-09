@@ -10,7 +10,7 @@ NOW = "2026-11-20 10:00"
 @pytest.fixture
 def app(tmp_path):
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "test.sqlite"),
-                      "BACKUP_DIR": str(tmp_path / "backups"), "FAKE_NOW": NOW})
+                      "BACKUP_DIR": str(tmp_path / "backups"), "FAKE_NOW": NOW, "SEED_DAYS": 10})
     with app.app_context():
         init_db()
         seed()

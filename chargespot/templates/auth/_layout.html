@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% from '_icons.html' import icon %}{% block bodyclass %}auth-page{% endblock %}
+{% block page %}
+<div class="xa" id="xa">
+ <div class="xa-bg" id="xa-bg"></div><div class="xa-shade"></div>
+ <header class="xa-top">
+  <div class="xa-brand"><span class="logo">{{ icon('bolt') }}</span><div><b>ChargeSpot</b><small>EV charging · Riyadh</small></div></div>
+  <div class="xa-status"><i></i>Network online · {{ land.stations|length }} stations</div>
+ </header>
+ <section class="xa-hero">
+  <span class="xa-eyebrow">Electric vehicle charging stations</span>
+  <h1>Charge smarter.<br><em>Reserve ahead.</em></h1>
+  <p>Find an available charger near you, reserve your parking bay in seconds, and pay only for the energy you use, across ChargeSpot stations in Riyadh.</p>
+  <div class="xa-stats">
+   <div><b data-count="{{ land.stations|length }}">{{ land.stations|length }}</b><span>Charging stations</span></div>
+   <div><b data-count="{{ land.free }}">{{ land.free }}</b><span>Chargers free now</span></div>
+   <div><b data-count="{{ land.sessions }}">{{ land.sessions }}</b><span>Sessions today</span></div>
+  </div>
+ </section>
+ <aside class="xa-panel"><div class="xa-card">{% block authcard %}{% endblock %}</div></aside>
+ <footer class="xa-ticker"><div class="xa-track">{% for _ in range(2) %}{% for s in land.stations %}<span><i class="{{ 'full' if s.load >= 50 else ('busy' if s.load >= 25 else 'low') }}"></i>{{ s.name }} <b>{{ s.free }}/{{ s.bays }}</b> free</span>{% endfor %}{% endfor %}</div></footer>
+</div>
+<script type="importmap">{"imports":{"three":"{{ url_for('static', filename='vendor/three/three.module.min.js') }}","three/addons/":"{{ url_for('static', filename='vendor/three/addons/') }}"}}</script>
+<script type="module">
+import { buildNetwork } from "{{ url_for('static', filename='net3d.js') }}";
+try { buildNetwork(document.getElementById('xa-bg'), {{ land.stations|tojson }}); } catch (e) { document.getElementById('xa').classList.add('nogl'); }
+</script>
+<script>
+document.querySelectorAll('[data-count]').forEach(function(el){var n=+el.dataset.count,t0=null;function step(ts){t0=t0||ts;var p=Math.min((ts-t0)/1400,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);});
+document.querySelectorAll('.xa-eye').forEach(function(b){b.addEventListener('click',function(){var i=b.parentNode.querySelector('input');i.type=i.type==='password'?'text':'password';b.classList.toggle('on');});});
+document.querySelectorAll('[data-fill]').forEach(function(b){b.addEventListener('click',function(){var v=b.dataset.fill.split('|');document.querySelector('input[name=email]').value=v[0];document.querySelector('input[name=password]').value=v[1];document.querySelectorAll('[data-fill]').forEach(function(x){x.classList.remove('on')});b.classList.add('on');});});
+</script>
+{% endblock %}

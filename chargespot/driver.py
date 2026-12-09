@@ -74,7 +74,7 @@ def station(sid):
     if s is None:
         flash("Station not found.", "error")
         return redirect(url_for("driver.search"))
-    chargers = db.execute("SELECT * FROM charger WHERE station_id = ? AND is_active = 1 ORDER BY label", (sid,)).fetchall()
+    chargers = db.execute("SELECT * FROM charger WHERE station_id = ? AND is_active = 1 ORDER BY id", (sid,)).fetchall()
     t = sv.now()
     upcoming = {c["id"]: db.execute(
         "SELECT start_time, end_time FROM reservation WHERE charger_id = ? AND status IN ('Held','CheckedIn') "

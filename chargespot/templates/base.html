@@ -1,19 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}ChargeSpot{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
-<header><div class="brand">⚡ ChargeSpot<span>{% if g.user and g.user.role=='admin' %}Admin Dashboard{% else %}Driver App{% endif %}</span></div>
+{% from '_icons.html' import icon %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}ChargeSpot{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body class="{% block bodyclass %}{% endblock %}">{% block page %}
+<canvas id="bgfx" aria-hidden="true"></canvas><script src="{{ url_for('static', filename='bg.js') }}" defer></script>
+<header><a class="brand" href="{{ url_for('auth.index') }}"><span class="logo" style="color:#0B2A3A">{{ icon('bolt') }}</span>
+<span>ChargeSpot<small>{% if g.user and g.user.role=='admin' %}Admin Dashboard{% else %}Driver App{% endif %}</small></span></a>
 {% if g.user %}<nav>{% set ep = request.endpoint or '' %}
 {% if g.user.role == 'admin' %}
-<a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep=='admin.dashboard' }}">Dashboard</a>
-<a href="{{ url_for('admin.stations') }}" class="{{ 'on' if ep in ('admin.stations','admin.station') }}">Stations</a>
-<a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep=='admin.users' }}">Accounts</a>
-<a href="{{ url_for('admin.reports') }}" class="{{ 'on' if ep=='admin.reports' }}">Reports</a>
-<a href="{{ url_for('admin.promos') }}" class="{{ 'on' if ep=='admin.promos' }}">Promo Codes</a>
-<a href="{{ url_for('admin.simulator') }}" class="{{ 'on' if ep=='admin.simulator' }}">IoT Simulator</a>
+<a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep=='admin.dashboard' }}">{{ icon('dashboard') }}Dashboard</a>
+<a href="{{ url_for('admin.stations') }}" class="{{ 'on' if ep in ('admin.stations','admin.station') }}">{{ icon('station') }}Stations</a>
+<a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep=='admin.users' }}">{{ icon('users') }}Accounts</a>
+<a href="{{ url_for('admin.reports') }}" class="{{ 'on' if ep=='admin.reports' }}">{{ icon('report') }}Reports</a>
+<a href="{{ url_for('admin.promos') }}" class="{{ 'on' if ep=='admin.promos' }}">{{ icon('tag') }}Promo Codes</a>
+<a href="{{ url_for('admin.simulator') }}" class="{{ 'on' if ep=='admin.simulator' }}">{{ icon('chip') }}IoT Simulator</a>
 {% else %}
-<a href="{{ url_for('driver.search') }}" class="{{ 'on' if ep in ('driver.search','driver.station') }}">Find a Charger</a>
-<a href="{{ url_for('driver.reservations') }}" class="{{ 'on' if ep in ('driver.reservations','driver.session_view') }}">My Reservations</a>
-<a href="{{ url_for('driver.history') }}" class="{{ 'on' if ep=='driver.history' }}">History</a>
-<a href="{{ url_for('driver.profile') }}" class="{{ 'on' if ep=='driver.profile' }}">Profile</a>
-{% endif %}</nav><div class="who">{{ g.user.name }}<a href="{{ url_for('auth.logout') }}">Log out</a></div>{% endif %}</header>
+<a href="{{ url_for('driver.search') }}" class="{{ 'on' if ep in ('driver.search','driver.station') }}">{{ icon('search') }}Find a Charger</a>
+<a href="{{ url_for('driver.reservations') }}" class="{{ 'on' if ep in ('driver.reservations','driver.session_view') }}">{{ icon('calendar') }}My Reservations</a>
+<a href="{{ url_for('driver.history') }}" class="{{ 'on' if ep=='driver.history' }}">{{ icon('history') }}History</a>
+<a href="{{ url_for('driver.profile') }}" class="{{ 'on' if ep=='driver.profile' }}">{{ icon('user') }}Profile</a>
+{% endif %}</nav><div class="who"><span class="avatar">{{ g.user.name[0] }}</span>{{ g.user.name }}<a href="{{ url_for('auth.logout') }}">Log out</a></div>{% endif %}</header>
 <main>{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
-{% block content %}{% endblock %}</main></body></html>
+{% block content %}{% endblock %}</main>{% endblock %}</body></html>

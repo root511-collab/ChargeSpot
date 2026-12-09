@@ -61,10 +61,10 @@ def test_profile_validation(driver):
 
 # ------------------------------------------------------------------ UC4 / UC5
 def test_search_nearest_first(driver):
-    """TC-07 | UC4 Search and Filter Stations | Search from Olaya (24.6948, 46.6850) with no filters | All 5 stations are listed, nearest first (ChargeSpot Olaya at 0.0 km)"""
+    """TC-07 | UC4 Search and Filter Stations | Search from Olaya (24.6948, 46.6850) with no filters | All 10 stations are listed, nearest first (ChargeSpot Olaya at 0.0 km)"""
     r = driver.get("/driver/search?lat=24.6948&lon=46.6850&connector=")
     html = r.data.decode()
-    assert "5 station(s) found" in html
+    assert "10 station(s) found" in html
     assert html.index("ChargeSpot Olaya") < html.index("ChargeSpot Imam University")
 
 
@@ -82,7 +82,7 @@ def test_live_status(driver, app):
     r = driver.post(f"/api/sensor/{cid}", json={"status": "Occupied"}, headers={"X-Sensor-Token": "sensor-demo-token"})
     assert r.status_code == 200
     html = driver.get("/driver/station/1").data.decode()
-    assert "Charger O-1" in html and "Occupied" in html
+    assert 'data-label="O-1" data-status="Occupied"' in html
 
 
 # ------------------------------------------------------------------ UC6 / UC11 / UC12 / UC13
@@ -224,9 +224,9 @@ def test_station_validation(admin):
 
 
 def test_manage_charger_ports(admin, app):
-    """TC-23 | UC15 Manage Charger Ports | Register port 'O-4' (CCS2, DC, 150 kW, 1.20 SAR/kWh) at Olaya and change its price to 1.15 | Port is created with all attributes; the price change is saved and logged"""
-    admin.post("/admin/station/1", data={"form": "charger", "label": "O-4", "connector_type": "CCS2", "current_type": "DC", "power_kw": "150", "price_per_kwh": "1.20"})
-    c = query(app, "SELECT * FROM charger WHERE label = 'O-4'")[0]
+    """TC-23 | UC15 Manage Charger Ports | Register port 'O-20' (CCS2, DC, 150 kW, 1.20 SAR/kWh) at Olaya and change its price to 1.15 | Port is created with all attributes; the price change is saved and logged"""
+    admin.post("/admin/station/1", data={"form": "charger", "label": "O-20", "connector_type": "CCS2", "current_type": "DC", "power_kw": "150", "price_per_kwh": "1.20"})
+    c = query(app, "SELECT * FROM charger WHERE label = 'O-20'")[0]
     assert (c["connector_type"], c["current_type"], c["power_kw"], c["price_per_kwh"]) == ("CCS2", "DC", 150, 1.2)
     admin.post(f"/admin/charger/{c['id']}", data={"action": "price", "price_per_kwh": "1.15"})
     assert query(app, "SELECT price_per_kwh FROM charger WHERE id = ?", (c["id"],))[0][0] == 1.15
@@ -250,11 +250,11 @@ def test_manage_accounts(admin, client, app):
 
 
 def test_dashboard(admin):
-    """TC-26 | UC18 View Dashboard | Admin opens the dashboard | Active stations (5), sessions today, revenue today, occupancy, reservation/cancellation trend and utilization are shown"""
+    """TC-26 | UC18 View Dashboard | Admin opens the dashboard | Active stations (10), sessions today, revenue today, occupancy, reservation/cancellation trend and utilization are shown"""
     html = admin.get("/admin/").data.decode()
     for text in ["Active stations", "Sessions today", "Revenue today", "occupancy", "Reservations vs cancellations", "Charger utilization"]:
         assert text in html
-    assert '<b>5</b><span>Active stations' in html
+    assert '<b>10</b><span>Active stations' in html
 
 
 def test_reports(admin):
@@ -267,14 +267,14 @@ def test_reports(admin):
 
 
 def test_backup(admin, app):
-    """TC-28 | UC20 Back Up and Restore Data | Admin presses 'Create backup now'; the backup file is opened | A backup file is created and contains all 5 stations"""
+    """TC-28 | UC20 Back Up and Restore Data | Admin presses 'Create backup now'; the backup file is opened | A backup file is created and contains all 10 stations"""
     import os, sqlite3
     r = admin.post("/admin/backup", follow_redirects=True)
     assert b"Backup created" in r.data
     files = os.listdir(app.config["BACKUP_DIR"])
     assert len(files) == 1
     con = sqlite3.connect(os.path.join(app.config["BACKUP_DIR"], files[0]))
-    assert con.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 5
+    assert con.execute("SELECT COUNT(*) FROM station").fetchone()[0] == 10
 
 
 # ------------------------------------------------------------------ promo codes (UC9)
@@ -304,9 +304,9 @@ def test_promo_code_rules(driver, app):
 
 
 def test_admin_promo_codes(admin, app):
-    """TC-31 | UC17 Manage User Accounts (promo codes) | Admin creates code 'RAMADAN15' (15%, 100 uses) and then creates it again; admin opens the list showing 'DRGUFRAN' | The code is created once; the duplicate is refused; all codes are listed with their usage"""
+    """TC-31 | UC17 Manage User Accounts (promo codes) | Admin creates code 'RAMADAN15' (15%, 100 uses) and then creates it again; admin opens the list showing 'PROFGUFRAN' | The code is created once; the duplicate is refused; all codes are listed with their usage"""
     data = {"code": "ramadan15", "description": "Ramadan offer", "percent": "15", "expires_on": "2027-03-30", "max_uses": "100"}
     assert b"RAMADAN15 created" in admin.post("/admin/promos", data=data, follow_redirects=True).data
     assert b"already exists" in admin.post("/admin/promos", data=data, follow_redirects=True).data
     html = admin.get("/admin/promos").data.decode()
-    assert "DRGUFRAN" in html and "RAMADAN15" in html
+    assert "PROFGUFRAN" in html and "RAMADAN15" in html

@@ -13,6 +13,13 @@ from flask import Flask, g, session
 from . import db as dbmod
 
 
+import mimetypes
+
+# Windows can map .js to text/plain in the registry; browsers refuse ES modules served that way.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(

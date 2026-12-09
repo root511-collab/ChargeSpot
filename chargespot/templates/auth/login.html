@@ -1,6 +1,16 @@
-{% extends 'base.html' %}{% block title %}Log in · ChargeSpot{% endblock %}{% block content %}
-<div class="auth card"><h1>Log in to ChargeSpot</h1><form method="post">
-<label>Email</label><input name="email" type="email" required autofocus>
-<label>Password</label><input name="password" type="password" required>
-<p><button style="width:100%">Log in</button></p></form>
-<p class="muted" style="text-align:center">New driver? <a href="{{ url_for('auth.register') }}">Create an account</a></p></div>{% endblock %}
+{% extends 'auth/_layout.html' %}{% block title %}Sign in · ChargeSpot{% endblock %}
+{% block authcard %}
+<h2>Sign in</h2><p class="xa-sub">Welcome back. Sign in to reserve a charger or manage the network.</p>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="xa-flash {{ cat }}">{{ msg }}</div>{% endfor %}
+<form method="post" autocomplete="on">
+ <label class="xa-field"><span>Email address</span><div class="xa-in"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg><input name="email" type="email" required autofocus placeholder="you@example.com"></div></label>
+ <label class="xa-field"><span>Password</span><div class="xa-in"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3"/></svg><input name="password" type="password" required placeholder="Enter your password"><button type="button" class="xa-eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div></label>
+ <button class="xa-btn">Sign in <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<div class="xa-sep"><span>Quick demo access</span></div>
+<div class="xa-demo">
+ <button type="button" data-fill="driver@chargespot.sa|Driver1234"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><div><b>Driver</b><small>driver@chargespot.sa</small></div></button>
+ <button type="button" data-fill="admin@chargespot.sa|Admin1234"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><div><b>Admin</b><small>admin@chargespot.sa</small></div></button>
+</div>
+<p class="xa-alt">New to ChargeSpot? <a href="{{ url_for('auth.register') }}">Create a driver account</a></p>
+{% endblock %}

@@ -1,13 +1,60 @@
 {% extends 'base.html' %}{% block title %}{{ s.name }} · ChargeSpot{% endblock %}{% block content %}
-<p><a href="{{ url_for('driver.search') }}">← Back to search</a></p><h1>{{ s.name }}</h1><p class="muted">{{ s.address }}</p>
-<div class="grid g2">{% for c in chargers %}<div class="card"><div class="station"><div><h2 style="margin:0">Charger {{ c.label }}</h2>
-<div class="muted">{{ c.connector_type }} · {{ c.current_type }} · {{ c.power_kw|int }} kW · {{ '%.2f'|format(c.price_per_kwh) }} SAR/kWh</div></div>
-<span class="badge {{ c.status }}">{{ c.status }}</span></div>
-{% if upcoming[c.id] %}<p class="muted">Booked: {% for u in upcoming[c.id] %}{{ u.start_time[11:] }}–{{ u.end_time[11:] }} ({{ u.start_time[:10] }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
-{% if c.status != 'Out of Service' %}<form method="post" action="{{ url_for('driver.reserve', cid=c.id) }}"><div class="row">
-<div><label>Start</label><input type="datetime-local" name="start" value="{{ default_start }}" required></div>
-<div><label>End</label><input type="datetime-local" name="end" value="{{ default_end }}" required></div>
-<div style="max-width:150px"><label>Promo code</label><input name="promo" placeholder="optional"></div>
-<div style="flex:0"><button>Reserve</button></div></div></form>{% else %}<p class="muted">This charger is out of service.</p>{% endif %}</div>{% endfor %}</div>
-<p class="muted">The charger is held for you during your time window. If you do not check in within 15 minutes of the start time, the reservation is released automatically.</p>
+<p><a href="{{ url_for('driver.search') }}">← Back to search</a></p>
+<div class="station"><div><span class="kicker">Choose your parking bay</span><h1>{{ s.name }}</h1><p class="sub">{{ s.address }} · {{ chargers|length }} parking bays with chargers</p></div>
+<div class="chips">{% for st in ['Available','Occupied','Reserved','Out of Service'] %}{% set n = chargers|selectattr('status','equalto',st)|list|length %}<span class="badge {{ st.split()[0] }}">{{ n }} {{ st }}</span>{% endfor %}</div></div>
+
+<div class="lot-wrap">
+ <div>
+ <div class="lot-stage" id="stage">
+  <div class="lot-tools"><button type="button" onclick="lot && lot.spin()">⟳ Auto-rotate</button><button type="button" onclick="lot && lot.view('top')">Top view</button><button type="button" onclick="lot && lot.view('home')">Reset view</button></div>
+  <div class="lot-hint">Drag to rotate · scroll to zoom · click a bay</div>
+  <div class="lot-legend"><span><i style="background:#3BE3A6"></i>Available</span><span><i style="background:#FF5A4E"></i>Occupied</span><span><i style="background:#F3B341"></i>Reserved</span><span><i style="background:#8FA3A0"></i>Out of service</span></div>
+ </div>
+ <div class="baygrid">{% for c in chargers %}<button type="button" class="baychip st-{{ c.status.split()[0] }}"
+   data-id="{{ c.id }}" data-label="{{ c.label }}" data-status="{{ c.status }}" data-conn="{{ c.connector_type }}" data-cur="{{ c.current_type }}"
+   data-kw="{{ c.power_kw|int }}" data-price="{{ '%.2f'|format(c.price_per_kwh) }}"
+   data-booked="{% for u in upcoming[c.id] %}{{ u.start_time[11:] }}–{{ u.end_time[11:] }}{{ ', ' if not loop.last }}{% endfor %}"
+   onclick="pickId({{ c.id }})"><b>{{ c.label }}</b><span>{{ c.connector_type }} · {{ c.power_kw|int }} kW</span></button>{% endfor %}</div>
+ </div>
+
+<div class="lot-side">
+  <div class="card" id="panel">
+   <span class="pill">Selected bay</span>
+   <h3 id="p-label" style="margin-top:8px">–</h3><span class="badge" id="p-status">–</span>
+   <div class="spec"><div><span>Connector</span><b id="p-conn">–</b></div><div><span>Type</span><b id="p-cur">–</b></div>
+   <div><span>Power</span><b id="p-kw">–</b></div><div><span>Price</span><b id="p-price">–</b></div></div>
+   <p class="muted" id="p-booked"></p>
+   <form method="post" id="resform" action="#">
+    <div class="row"><div><label>Start</label><input type="datetime-local" name="start" value="{{ default_start }}" required></div></div>
+    <div class="row"><div><label>End</label><input type="datetime-local" name="end" value="{{ default_end }}" required></div></div>
+    <label>Promo code</label><input name="promo" placeholder="optional">
+    <p><button id="p-btn" style="width:100%">Reserve this bay</button></p>
+   </form>
+   <p class="muted">The bay and its charger are held for you during your time window. If you do not check in within 15 minutes of the start time, the reservation is released automatically.</p>
+  </div>
+ </div>
+</div>
+<script type="importmap">{"imports":{"three":"{{ url_for('static', filename='vendor/three/three.module.min.js') }}","three/addons/":"{{ url_for('static', filename='vendor/three/addons/') }}"}}</script>
+<script>
+var base="{{ url_for('driver.reserve', cid=0) }}".replace(/0$/,''), lot=null;
+var BAYS=[].map.call(document.querySelectorAll('.baychip'),function(e){var d=e.dataset;return {id:+d.id,label:d.label,status:d.status,conn:d.conn,cur:d.cur,kw:d.kw,price:d.price,booked:d.booked};});
+function show(d){
+  document.querySelectorAll('.baychip.sel').forEach(function(b){b.classList.remove('sel')});
+  var chip=document.querySelector('.baychip[data-id="'+d.id+'"]'); if(chip) chip.classList.add('sel');
+  document.getElementById('p-label').textContent='Bay '+d.label;
+  var s=document.getElementById('p-status'); s.textContent=d.status; s.className='badge '+d.status.split(' ')[0];
+  document.getElementById('p-conn').textContent=d.conn; document.getElementById('p-cur').textContent=d.cur;
+  document.getElementById('p-kw').textContent=d.kw+' kW'; document.getElementById('p-price').textContent=d.price+' SAR/kWh';
+  document.getElementById('p-booked').textContent = d.booked ? 'Already booked today: '+d.booked : 'No bookings yet for this bay.';
+  document.getElementById('resform').action = base + d.id;
+  var btn=document.getElementById('p-btn'); btn.disabled=(d.status==='Out of Service'); btn.textContent = d.status==='Out of Service' ? 'Out of service' : 'Reserve bay '+d.label;
+}
+function pickId(id){var d=BAYS.find(function(b){return b.id===id}); if(d){show(d); if(lot) lot.select(id);}}
+var first=BAYS.find(function(b){return b.status==='Available'})||BAYS[0]; if(first) show(first);
+</script>
+<script type="module">
+import { buildLot } from "{{ url_for('static', filename='lot3d.js') }}";
+try { window.lot = lot = buildLot(document.getElementById('stage'), BAYS, function(d){ show(d); }); if(first) lot.select(first.id); }
+catch(e){ document.getElementById('stage').classList.add('nogl'); console.error(e); }
+</script>
 {% endblock %}

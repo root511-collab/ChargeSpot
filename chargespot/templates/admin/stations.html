@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Stations · ChargeSpot{% endblock %}{% block content %}
-<h1>Charging stations</h1>
+<h1>Charging stations</h1><p class="sub">All charging sites and their bays.</p>
 <div class="tbl"><table><tr><th>Name</th><th>Address</th><th>Location</th><th>Chargers</th><th>State</th></tr>
 {% for s in rows %}<tr><td><a href="{{ url_for('admin.station', sid=s.id) }}">{{ s.name }}</a></td><td>{{ s.address }}</td><td>{{ '%.4f'|format(s.latitude) }}, {{ '%.4f'|format(s.longitude) }}</td>
 <td>{{ s.n }}</td><td>{{ 'Active' if s.is_active else 'Deleted (history kept)' }}</td></tr>{% endfor %}</table></div>
